@@ -1,0 +1,6 @@
+export const darkText = '#8aa0b8'
+export const axisLine = 'rgba(0,229,255,0.25)'
+export const cyan = '#00e5ff'
+export const blue = '#1890ff'
+export const green = '#00ff9d'
+export const warn = '#faad14'

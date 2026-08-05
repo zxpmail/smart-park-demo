@@ -1,6 +1,7 @@
 import { AiAssistant } from '../components/AiAssistant'
 import { ExecuteButton } from '../components/ExecuteButton'
 import { Panel } from '../components/Panel'
+import { LineChart } from '../charts/LineChart'
 import type { ActionMeasure } from '../mock/shared'
 
 type Props = {
@@ -27,6 +28,14 @@ export default function PlaceholderPage({ title, hint }: Props) {
           {SAMPLE_MEASURE.title} · 预估节电 {SAMPLE_MEASURE.saveKwh} kWh
         </p>
         <ExecuteButton measure={SAMPLE_MEASURE} page={title} />
+      </Panel>
+
+      <Panel title="联调：图表" className="placeholder-page__panel">
+        <LineChart
+          categories={['08:00', '12:00', '16:00', '20:00']}
+          series={[{ name: '负荷', data: [420, 580, 510, 640] }]}
+          height={120}
+        />
       </Panel>
 
       <AiAssistant />
