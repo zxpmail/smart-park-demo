@@ -1,0 +1,24 @@
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-glow);
+  backdrop-filter: blur(10px);
+  border-radius: 4px;
+  padding: 10px 12px;
+  min-height: 0;
+}
+.panel__title {
+  font-size: 13px;
+  color: var(--cyan);
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.panel__title::before {
+  content: '';
+  width: 3px;
+  height: 12px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
