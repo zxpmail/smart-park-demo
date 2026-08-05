@@ -420,6 +420,30 @@
   background: rgba(250, 173, 20, 0.75);
 }
 
+.load-page__assistant.ai-assistant {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  max-height: none;
+  flex: 1 1 140px;
+  min-height: 120px;
+  z-index: auto;
+  box-shadow: none;
+  padding: 8px;
+  gap: 6px;
+}
+
+.load-page__assistant .ai-assistant__presets {
+  max-height: 72px;
+  overflow: auto;
+}
+
+.load-page__assistant .ai-assistant__preset {
+  padding: 5px 8px;
+  font-size: 11px;
+}
+
 @media (max-width: 1400px) {
   .load-page__body {
     grid-template-columns: minmax(270px, 290px) 1fr minmax(270px, 290px);

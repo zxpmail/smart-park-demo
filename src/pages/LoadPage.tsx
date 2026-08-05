@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AiAssistant } from '../components/AiAssistant'
 import { ExecuteButton } from '../components/ExecuteButton'
 import { KpiCard } from '../components/KpiCard'
 import { Panel } from '../components/Panel'
@@ -316,6 +317,8 @@ export default function LoadPage() {
               </div>
             </div>
           </Panel>
+
+          <AiAssistant className="load-page__assistant" />
         </aside>
       </div>
 
