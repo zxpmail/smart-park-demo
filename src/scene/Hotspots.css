@@ -1,0 +1,60 @@
+.park-hotspot {
+  min-width: 140px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(6, 16, 32, 0.72);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+  color: #e2e8f0;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.park-hotspot--warn {
+  border-color: rgba(251, 191, 36, 0.45);
+}
+
+.park-hotspot--danger {
+  border-color: rgba(248, 113, 113, 0.5);
+}
+
+.park-hotspot__name {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #f8fafc;
+}
+
+.park-hotspot__metrics {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.park-hotspot__metrics li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.park-hotspot__label {
+  color: #94a3b8;
+}
+
+.park-hotspot__value {
+  color: #67e8f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.park-hotspot--warn .park-hotspot__value {
+  color: #fbbf24;
+}
+
+.park-hotspot--danger .park-hotspot__value {
+  color: #f87171;
+}
