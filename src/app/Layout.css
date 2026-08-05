@@ -16,11 +16,14 @@
 .placeholder-page {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px 0;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 48px 0 24px;
+  max-width: 480px;
 }
 
 .placeholder-page__title {
+  margin: 0;
   font-family: var(--font-display);
   font-size: 28px;
   font-weight: 700;
@@ -29,14 +32,27 @@
 }
 
 .placeholder-page__hint {
+  margin: 0;
   color: var(--text-dim);
   font-size: 14px;
+  line-height: 1.6;
 }
 
-.placeholder-page__panel {
-  max-width: 420px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: flex-start;
+.placeholder-page__cta {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--cyan);
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--cyan);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.placeholder-page__cta:hover {
+  background: rgba(0, 229, 255, 0.22);
+  color: var(--text);
 }
