@@ -1,0 +1,75 @@
+.action-log-drawer {
+  position: absolute;
+  top: 64px;
+  right: 0;
+  bottom: 0;
+  width: min(360px, 90vw);
+  background: var(--bg-panel);
+  border-left: 1px solid var(--border-glow);
+  backdrop-filter: blur(10px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  z-index: 20;
+}
+
+.action-log-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.action-log-drawer__head h2 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--cyan);
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+.action-log-drawer__head button {
+  appearance: none;
+  border: 1px solid var(--border-glow);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.action-log-drawer__empty {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.action-log-drawer__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-log-drawer__list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid rgba(0, 229, 255, 0.15);
+  background: rgba(2, 11, 28, 0.45);
+  font-size: 12px;
+}
+
+.action-log-drawer__list strong {
+  color: var(--text);
+}
+
+.action-log-drawer__list span,
+.action-log-drawer__list time {
+  color: var(--text-dim);
+}

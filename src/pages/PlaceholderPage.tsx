@@ -1,6 +1,19 @@
+import { AiAssistant } from '../components/AiAssistant'
+import { ExecuteButton } from '../components/ExecuteButton'
+import { Panel } from '../components/Panel'
+import type { ActionMeasure } from '../mock/shared'
+
 type Props = {
   title: string
   hint?: string
+}
+
+const SAMPLE_MEASURE: ActionMeasure = {
+  id: 'demo-ahu-opt',
+  title: '空调优化策略（演示）',
+  saveKwh: 1280,
+  saveTco2e: 0.72,
+  extra: '联调示例措施，确认后写入操作日志。',
 }
 
 export default function PlaceholderPage({ title, hint }: Props) {
@@ -8,6 +21,15 @@ export default function PlaceholderPage({ title, hint }: Props) {
     <div className="placeholder-page">
       <h1 className="placeholder-page__title">{title}</h1>
       {hint ? <p className="placeholder-page__hint">{hint}</p> : null}
+
+      <Panel title="联调：执行确认" className="placeholder-page__panel">
+        <p className="placeholder-page__hint">
+          {SAMPLE_MEASURE.title} · 预估节电 {SAMPLE_MEASURE.saveKwh} kWh
+        </p>
+        <ExecuteButton measure={SAMPLE_MEASURE} page={title} />
+      </Panel>
+
+      <AiAssistant />
     </div>
   )
 }

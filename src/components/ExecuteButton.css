@@ -1,0 +1,31 @@
+.execute-btn {
+  appearance: none;
+  border: 1px solid var(--cyan);
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--cyan);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 12px;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+
+.execute-btn:hover {
+  background: rgba(0, 229, 255, 0.22);
+  color: var(--text);
+}
+
+.execute-confirm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.execute-confirm-body strong {
+  color: var(--text);
+}
+
+.execute-confirm-body p {
+  margin: 0;
+  color: var(--text-dim);
+}
