@@ -1,4 +1,7 @@
 .park-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
   min-height: 360px;
@@ -6,4 +9,45 @@
   overflow: hidden;
   border: 1px solid rgba(34, 211, 238, 0.18);
   background: #020b1c;
+}
+
+.park-canvas__toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 6px;
+  background: rgba(2, 11, 28, 0.72);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  backdrop-filter: blur(8px);
+}
+
+.park-canvas__toolbar button {
+  border: 0;
+  background: transparent;
+  color: #8aa0b8;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.park-canvas__toolbar button.is-active {
+  color: #020b1c;
+  background: linear-gradient(90deg, #22d3ee, #38bdf8);
+  font-weight: 600;
+}
+
+.park-canvas__toolbar button:hover:not(.is-active) {
+  color: #e8f4ff;
+}
+
+.park-canvas__viewport {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
 }
