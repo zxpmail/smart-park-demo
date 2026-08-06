@@ -12,9 +12,9 @@ export function Hotspots({ buildings }: Props) {
       {buildings.map((b) => (
         <Html
           key={b.id}
-          position={[b.position[0], b.position[1] + 2.8, b.position[2]]}
+          position={[b.position[0], 4.6, b.position[2]]}
           center
-          distanceFactor={18}
+          distanceFactor={16}
           occlude={false}
           style={{ pointerEvents: 'none' }}
         >

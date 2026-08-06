@@ -19,6 +19,24 @@
 
 .park-hotspot--danger {
   border-color: rgba(248, 113, 113, 0.5);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.45),
+    0 0 16px rgba(239, 68, 68, 0.35);
+  animation: hotspot-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes hotspot-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      0 0 10px rgba(239, 68, 68, 0.25);
+  }
+  50% {
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      0 0 22px rgba(239, 68, 68, 0.55);
+  }
 }
 
 .park-hotspot__name {

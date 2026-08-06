@@ -10,6 +10,7 @@ type FlowDef = {
   color: string
   speed: number
   particleCount: number
+  radius: number
 }
 
 function samplePath(points: THREE.Vector3[], t: number): THREE.Vector3 {
@@ -26,11 +27,13 @@ function FlowParticles({
   color,
   speed,
   count,
+  radius,
 }: {
   points: THREE.Vector3[]
   color: string
   speed: number
   count: number
+  radius: number
 }) {
   const groupRef = useRef<Group>(null)
 
@@ -50,11 +53,11 @@ function FlowParticles({
     <group ref={groupRef}>
       {Array.from({ length: count }, (_, i) => (
         <mesh key={i}>
-          <sphereGeometry args={[0.12, 10, 10]} />
+          <sphereGeometry args={[radius, 12, 12]} />
           <meshStandardMaterial
             color={color}
             emissive={color}
-            emissiveIntensity={0.9}
+            emissiveIntensity={1.4}
             toneMapped={false}
           />
         </mesh>
@@ -67,43 +70,68 @@ export function EnergyFlows() {
   const flows = useMemo<FlowDef[]>(
     () => [
       {
-        // yellow = generation (PV → buildings)
         id: 'gen',
         points: [
-          new THREE.Vector3(-10, 0.4, -6),
-          new THREE.Vector3(-4, 0.5, -2),
-          new THREE.Vector3(-2, 0.6, 0),
-          new THREE.Vector3(0, 0.7, 0),
+          new THREE.Vector3(-12.5, 0.8, -7),
+          new THREE.Vector3(-8, 1.0, -3),
+          new THREE.Vector3(-4, 1.4, 0),
+          new THREE.Vector3(0, 1.6, 0),
         ],
         color: '#facc15',
-        speed: 0.18,
-        particleCount: 5,
+        speed: 0.16,
+        particleCount: 8,
+        radius: 0.1,
       },
       {
-        // cyan = storage charge
         id: 'storage',
         points: [
-          new THREE.Vector3(-8, 0.4, -5),
-          new THREE.Vector3(0, 0.5, 2),
-          new THREE.Vector3(6, 0.55, 4),
-          new THREE.Vector3(8.5, 0.7, 5.2),
+          new THREE.Vector3(-10, 0.7, -5),
+          new THREE.Vector3(-2, 0.9, 2),
+          new THREE.Vector3(6, 1.0, 5),
+          new THREE.Vector3(11, 1.2, 7.2),
         ],
         color: '#22d3ee',
-        speed: 0.14,
-        particleCount: 4,
+        speed: 0.13,
+        particleCount: 7,
+        radius: 0.09,
       },
       {
-        // orange = discharge
         id: 'discharge',
         points: [
-          new THREE.Vector3(8.7, 0.8, 5.5),
-          new THREE.Vector3(5, 0.7, 3),
-          new THREE.Vector3(2, 0.7, 1),
-          new THREE.Vector3(-1.5, 0.8, 0),
+          new THREE.Vector3(11.5, 1.3, 7.5),
+          new THREE.Vector3(6, 1.2, 4),
+          new THREE.Vector3(2, 1.4, 1),
+          new THREE.Vector3(-2, 1.5, 0),
         ],
         color: '#fb923c',
-        speed: 0.2,
+        speed: 0.18,
+        particleCount: 6,
+        radius: 0.09,
+      },
+      {
+        id: 'grid',
+        points: [
+          new THREE.Vector3(0, 2.4, -8.5),
+          new THREE.Vector3(0, 1.8, -4),
+          new THREE.Vector3(0, 1.5, 0),
+          new THREE.Vector3(4, 1.4, 0),
+        ],
+        color: '#60a5fa',
+        speed: 0.12,
+        particleCount: 5,
+        radius: 0.08,
+      },
+      {
+        id: 'charge-pile',
+        points: [
+          new THREE.Vector3(11, 1.1, 7),
+          new THREE.Vector3(12, 1.0, 2),
+          new THREE.Vector3(12, 0.9, -4),
+        ],
+        color: '#4ade80',
+        speed: 0.15,
         particleCount: 4,
+        radius: 0.08,
       },
     ],
     [],
@@ -113,18 +141,13 @@ export function EnergyFlows() {
     <group>
       {flows.map((f) => (
         <group key={f.id}>
-          <Line
-            points={f.points}
-            color={f.color}
-            lineWidth={1.5}
-            transparent
-            opacity={0.35}
-          />
+          <Line points={f.points} color={f.color} lineWidth={2} transparent opacity={0.4} />
           <FlowParticles
             points={f.points}
             color={f.color}
             speed={f.speed}
             count={f.particleCount}
+            radius={f.radius}
           />
         </group>
       ))}
