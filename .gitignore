@@ -4,3 +4,5 @@ dist/
 .worktrees/
 .DS_Store
 *.local
+
+pnpm-lock.yaml
