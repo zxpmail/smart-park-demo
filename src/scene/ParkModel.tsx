@@ -1,6 +1,8 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type { Mesh } from 'three'
+import { Outlines } from '@react-three/drei'
+import type { Group, Mesh } from 'three'
+import * as THREE from 'three'
 import type { BuildingHotspot } from '../mock/shared'
 import type { ParkMode } from './types'
 
@@ -9,558 +11,462 @@ type Props = {
   buildings: BuildingHotspot[]
 }
 
-const STATUS_EMISSIVE: Record<BuildingHotspot['status'], string> = {
-  normal: '#22c55e',
-  warn: '#f59e0b',
-  danger: '#ef4444',
-}
-
-const STATUS_ACCENT: Record<BuildingHotspot['status'], string> = {
-  normal: '#22d3ee',
-  warn: '#fbbf24',
-  danger: '#f87171',
-}
-
-const FACTORY_PRESETS: {
-  size: [number, number, number]
-  roofType: 'gable' | 'sawtooth' | 'flat'
-  windows: number
-}[] = [
-  { size: [5.2, 2.8, 3.6], roofType: 'sawtooth', windows: 6 },
-  { size: [4.4, 3.2, 3.2], roofType: 'gable', windows: 5 },
-  { size: [5.8, 2.6, 4.0], roofType: 'flat', windows: 7 },
-  { size: [3.8, 2.4, 3.0], roofType: 'gable', windows: 4 },
+/** Fixed twin slots matching reference: 3 parallel warehouses */
+export const WAREHOUSE_SLOTS: [number, number, number][] = [
+  [-5.2, 0, -1.2],
+  [0.2, 0, 0.4],
+  [5.6, 0, 2.0],
 ]
 
-function bodyColor(mode: ParkMode, status: BuildingHotspot['status']) {
-  if (mode === 'carbon') {
-    return {
-      color: '#0b1628',
-      emissive: STATUS_EMISSIVE[status],
-      emissiveIntensity: status === 'danger' ? 0.7 : 0.45,
-    }
-  }
-  if (mode === 'energy') {
-    return {
-      color: '#0c4a6e',
-      emissive: STATUS_ACCENT[status],
-      emissiveIntensity: status === 'normal' ? 0.2 : 0.4,
-    }
-  }
-  return {
-    color: '#12304f',
-    emissive: STATUS_ACCENT[status],
-    emissiveIntensity: status === 'normal' ? 0.15 : 0.38,
-  }
+const STATUS_GLOW: Record<BuildingHotspot['status'], string> = {
+  normal: '#3dff9a',
+  warn: '#ffb020',
+  danger: '#ff4d4f',
 }
 
-function FactoryBuilding({
+const MODE_BODY: Record<ParkMode, string> = {
+  status: '#1a3a5c',
+  energy: '#163d5c',
+  load: '#1b3550',
+  carbon: '#14263d',
+}
+
+function TwinWarehouse({
   position,
-  size,
-  roofType,
-  windows,
-  mode,
   status,
+  mode,
+  scale = 1,
 }: {
   position: [number, number, number]
-  size: [number, number, number]
-  roofType: 'gable' | 'sawtooth' | 'flat'
-  windows: number
-  mode: ParkMode
   status: BuildingHotspot['status']
+  mode: ParkMode
+  scale?: number
 }) {
-  const [w, h, d] = size
-  const mat = bodyColor(mode, status)
-  const pulseRef = useRef<Mesh>(null)
+  const W = 4.6 * scale
+  const H = 2.35 * scale
+  const D = 7.2 * scale
+  const glow = STATUS_GLOW[status]
+  const body = MODE_BODY[mode]
+  const pulseGroup = useRef<Group>(null)
+  const ringRefs = useRef<(Mesh | null)[]>([])
 
   useFrame(({ clock }) => {
-    if (!pulseRef.current || status !== 'danger') return
-    const s = 1 + Math.sin(clock.getElapsedTime() * 3.2) * 0.08
-    pulseRef.current.scale.set(s, 1, s)
-    const m = pulseRef.current.material as { opacity: number }
-    if ('opacity' in m) m.opacity = 0.25 + Math.sin(clock.getElapsedTime() * 3.2) * 0.2
+    if (status !== 'danger' && status !== 'warn') return
+    const t = clock.getElapsedTime()
+    ringRefs.current.forEach((mesh, i) => {
+      if (!mesh) return
+      const phase = (t * 0.55 + i * 0.33) % 1
+      const s = 0.55 + phase * 1.35
+      mesh.scale.set(s, s, s)
+      const mat = mesh.material as THREE.MeshBasicMaterial
+      mat.opacity = Math.max(0, 0.55 * (1 - phase))
+    })
   })
 
-  const windowMats = useMemo(
-    () =>
-      Array.from({ length: windows }, (_, i) => {
-        return -w / 2 + 0.55 + (i * (w - 1.1)) / Math.max(windows - 1, 1)
-      }),
-    [w, windows],
-  )
+  const ribs = useMemo(() => {
+    const xs: number[] = []
+    const count = 9
+    for (let i = 0; i < count; i++) {
+      xs.push(-W / 2 + 0.35 + (i * (W - 0.7)) / (count - 1))
+    }
+    return xs
+  }, [W])
 
   return (
     <group position={position}>
-      <mesh position={[0, 0.08, 0]} receiveShadow castShadow>
-        <boxGeometry args={[w + 0.35, 0.16, d + 0.35]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.3} roughness={0.8} />
+      {/* Base apron */}
+      <mesh position={[0, 0.04, 0]} receiveShadow>
+        <boxGeometry args={[W + 0.8, 0.08, D + 0.8]} />
+        <meshStandardMaterial color="#0a1524" metalness={0.2} roughness={0.9} />
       </mesh>
 
-      <mesh position={[0, h / 2 + 0.16, 0]} castShadow receiveShadow>
-        <boxGeometry args={[w, h, d]} />
+      {/* Main volume */}
+      <mesh position={[0, H / 2 + 0.08, 0]} castShadow receiveShadow>
+        <boxGeometry args={[W, H, D]} />
         <meshStandardMaterial
-          color={mat.color}
-          emissive={mat.emissive}
-          emissiveIntensity={mat.emissiveIntensity}
-          metalness={0.45}
-          roughness={0.4}
+          color={body}
+          emissive={glow}
+          emissiveIntensity={status === 'danger' ? 0.55 : status === 'warn' ? 0.35 : 0.18}
+          metalness={0.55}
+          roughness={0.38}
+        />
+        <Outlines thickness={2.2} color={glow} screenspace toneMapped={false} />
+      </mesh>
+
+      {/* Roof plate */}
+      <mesh position={[0, H + 0.14, 0]} castShadow>
+        <boxGeometry args={[W + 0.12, 0.12, D + 0.12]} />
+        <meshStandardMaterial
+          color="#0c1a2e"
+          emissive={glow}
+          emissiveIntensity={0.12}
+          metalness={0.65}
+          roughness={0.28}
         />
       </mesh>
 
-      {[0.35, 0.7, 1.05].map((t) => (
-        <mesh key={t} position={[0, 0.16 + h * Math.min(t, 0.92), d / 2 + 0.02]}>
-          <boxGeometry args={[w * 0.98, 0.04, 0.04]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#0ea5e9"
-            emissiveIntensity={0.35}
-            metalness={0.6}
-            roughness={0.3}
-          />
+      {/* Vertical cladding ribs (long side) */}
+      {ribs.map((x, i) => (
+        <mesh key={`rib-l-${i}`} position={[x, H / 2 + 0.08, D / 2 + 0.02]}>
+          <boxGeometry args={[0.06, H * 0.92, 0.04]} />
+          <meshStandardMaterial color="#2a5f86" emissive="#1a9bb8" emissiveIntensity={0.25} metalness={0.5} roughness={0.4} />
+        </mesh>
+      ))}
+      {ribs.map((x, i) => (
+        <mesh key={`rib-r-${i}`} position={[x, H / 2 + 0.08, -D / 2 - 0.02]}>
+          <boxGeometry args={[0.06, H * 0.92, 0.04]} />
+          <meshStandardMaterial color="#2a5f86" emissive="#1a9bb8" emissiveIntensity={0.2} metalness={0.5} roughness={0.4} />
         </mesh>
       ))}
 
-      {windowMats.map((x, i) => (
-        <mesh key={`win-${i}`} position={[x, 0.16 + h * 0.55, d / 2 + 0.03]}>
-          <boxGeometry args={[0.42, 0.55, 0.06]} />
+      {/* End wall loading doors */}
+      <mesh position={[0, 0.85 * scale, D / 2 + 0.05]}>
+        <boxGeometry args={[W * 0.42, 1.4 * scale, 0.08]} />
+        <meshStandardMaterial color="#071018" metalness={0.4} roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 1.55 * scale, D / 2 + 0.08]}>
+        <boxGeometry args={[W * 0.38, 0.06, 0.06]} />
+        <meshStandardMaterial color={glow} emissive={glow} emissiveIntensity={0.8} toneMapped={false} />
+      </mesh>
+
+      {/* Roof skylight strips */}
+      {[-1.6, 0, 1.6].map((z, i) => (
+        <mesh key={`sky-${i}`} position={[0, H + 0.22, z * scale]}>
+          <boxGeometry args={[W * 0.55, 0.04, 0.55 * scale]} />
           <meshStandardMaterial
             color="#082f49"
-            emissive="#67e8f9"
-            emissiveIntensity={0.55 + (i % 3) * 0.1}
-            metalness={0.2}
-            roughness={0.15}
+            emissive="#22d3ee"
+            emissiveIntensity={0.45}
             transparent
-            opacity={0.85}
+            opacity={0.75}
           />
         </mesh>
       ))}
 
-      <mesh position={[0, 0.45, d / 2 + 0.18]} castShadow>
-        <boxGeometry args={[w * 0.35, 0.9, 0.35]} />
-        <meshStandardMaterial color="#0f172a" metalness={0.5} roughness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.95, d / 2 + 0.22]}>
-        <boxGeometry args={[w * 0.28, 0.08, 0.08]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.25} />
+      {/* Status glow wash on roof */}
+      <mesh position={[0, H + 0.28, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[W * 0.92, D * 0.92]} />
+        <meshBasicMaterial color={glow} transparent opacity={status === 'danger' ? 0.22 : 0.08} toneMapped={false} />
       </mesh>
 
-      {roofType === 'flat' && (
-        <>
-          <mesh position={[0, h + 0.22, 0]} castShadow>
-            <boxGeometry args={[w + 0.15, 0.12, d + 0.15]} />
-            <meshStandardMaterial color="#0b1220" metalness={0.55} roughness={0.35} />
-          </mesh>
-          <mesh position={[-w * 0.2, h + 0.45, 0]} castShadow>
-            <boxGeometry args={[0.7, 0.35, 0.7]} />
-            <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.4} />
-          </mesh>
-          <mesh position={[w * 0.22, h + 0.4, -d * 0.15]} castShadow>
-            <boxGeometry args={[0.55, 0.28, 0.55]} />
-            <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.4} />
-          </mesh>
-        </>
-      )}
-
-      {roofType === 'gable' && (
-        <mesh position={[0, h + 0.55, 0]} castShadow>
-          <coneGeometry args={[Math.max(w, d) * 0.55, 1.0, 4]} />
-          <meshStandardMaterial color="#0c1929" metalness={0.4} roughness={0.5} />
-        </mesh>
-      )}
-
-      {roofType === 'sawtooth' &&
-        Array.from({ length: 3 }, (_, i) => {
-          const z = -d / 2 + 0.6 + i * ((d - 1.2) / 2)
-          return (
-            <group key={`tooth-${i}`} position={[0, h + 0.35, z]}>
-              <mesh rotation={[0.35, 0, 0]} castShadow>
-                <boxGeometry args={[w * 0.95, 0.08, 0.9]} />
-                <meshStandardMaterial color="#0b1220" metalness={0.5} roughness={0.4} />
-              </mesh>
-              <mesh position={[0, 0.25, 0.15]} rotation={[0.9, 0, 0]}>
-                <boxGeometry args={[w * 0.9, 0.05, 0.55]} />
-                <meshStandardMaterial
-                  color="#082f49"
-                  emissive="#22d3ee"
-                  emissiveIntensity={0.4}
-                  transparent
-                  opacity={0.7}
-                />
-              </mesh>
-            </group>
-          )
-        })}
-
-      {(
-        [
-          [-w / 2, -d / 2],
-          [w / 2, -d / 2],
-          [-w / 2, d / 2],
-          [w / 2, d / 2],
-        ] as [number, number][]
-      ).map(([px, pz], i) => (
-        <mesh key={`p-${i}`} position={[px, h / 2 + 0.16, pz]} castShadow>
-          <boxGeometry args={[0.18, h + 0.05, 0.18]} />
-          <meshStandardMaterial color="#1e3a5f" metalness={0.55} roughness={0.35} />
-        </mesh>
-      ))}
-
-      {status === 'danger' && (
-        <mesh ref={pulseRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
-          <ringGeometry args={[Math.max(w, d) * 0.55, Math.max(w, d) * 0.72, 48]} />
-          <meshBasicMaterial color="#ef4444" transparent opacity={0.35} toneMapped={false} />
-        </mesh>
-      )}
-      {status === 'warn' && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
-          <ringGeometry args={[Math.max(w, d) * 0.5, Math.max(w, d) * 0.62, 40]} />
-          <meshBasicMaterial color="#f59e0b" transparent opacity={0.28} toneMapped={false} />
-        </mesh>
+      {/* Abnormal pulse rings (reference: red ripples on roof) */}
+      {(status === 'danger' || status === 'warn') && (
+        <group ref={pulseGroup} position={[0, H + 0.3, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          {[0, 1, 2].map((i) => (
+            <mesh
+              key={i}
+              ref={(el) => {
+                ringRefs.current[i] = el
+              }}
+            >
+              <ringGeometry args={[0.9, 1.05, 64]} />
+              <meshBasicMaterial
+                color={status === 'danger' ? '#ff4d4f' : '#ffb020'}
+                transparent
+                opacity={0.5}
+                toneMapped={false}
+                side={THREE.DoubleSide}
+              />
+            </mesh>
+          ))}
+        </group>
       )}
     </group>
   )
 }
 
-function PvFarm({ position }: { position: [number, number, number] }) {
+function PvField({ position }: { position: [number, number, number] }) {
+  const rows = 6
+  const cols = 10
   return (
     <group position={position}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
-        <planeGeometry args={[10.5, 7.5]} />
-        <meshStandardMaterial color="#0a1528" metalness={0.2} roughness={0.9} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]} receiveShadow>
+        <planeGeometry args={[cols * 1.35 + 1.5, rows * 1.15 + 1.2]} />
+        <meshStandardMaterial color="#07111f" metalness={0.15} roughness={0.95} />
       </mesh>
-
-      {Array.from({ length: 5 }, (_, row) =>
-        Array.from({ length: 7 }, (_, col) => {
-          const x = -4.5 + col * 1.5
-          const z = -2.8 + row * 1.35
+      {Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => {
+          const x = -((cols - 1) * 1.35) / 2 + c * 1.35
+          const z = -((rows - 1) * 1.15) / 2 + r * 1.15
           return (
-            <group key={`pv-${row}-${col}`} position={[x, 0.35, z]} rotation={[-0.55, 0, 0]}>
-              <mesh position={[-0.45, -0.25, 0.2]}>
-                <boxGeometry args={[0.06, 0.5, 0.06]} />
-                <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
-              </mesh>
-              <mesh position={[0.45, -0.25, 0.2]}>
-                <boxGeometry args={[0.06, 0.5, 0.06]} />
+            <group key={`${r}-${c}`} position={[x, 0.42, z]} rotation={[-0.62, 0.08, 0]}>
+              <mesh position={[0, -0.28, 0.15]}>
+                <boxGeometry args={[0.05, 0.55, 0.05]} />
                 <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
               </mesh>
               <mesh castShadow>
-                <boxGeometry args={[1.25, 0.04, 0.85]} />
-                <meshStandardMaterial color="#020617" metalness={0.85} roughness={0.18} />
+                <boxGeometry args={[1.15, 0.035, 0.78]} />
+                <meshStandardMaterial color="#061525" metalness={0.85} roughness={0.2} />
               </mesh>
-              <mesh position={[0, 0.025, 0]}>
-                <boxGeometry args={[1.18, 0.01, 0.78]} />
+              <mesh position={[0, 0.02, 0]}>
+                <boxGeometry args={[1.05, 0.01, 0.68]} />
                 <meshStandardMaterial
-                  color="#0c4a6e"
-                  emissive="#22d3ee"
-                  emissiveIntensity={0.45}
-                  metalness={0.6}
-                  roughness={0.2}
+                  color="#0a4a6e"
+                  emissive="#00e5ff"
+                  emissiveIntensity={0.55}
                   transparent
-                  opacity={0.55}
+                  opacity={0.65}
+                  toneMapped={false}
                 />
               </mesh>
-              <mesh position={[0, 0.01, 0]}>
-                <boxGeometry args={[1.28, 0.02, 0.88]} />
-                <meshStandardMaterial color="#94a3b8" metalness={0.8} roughness={0.25} />
+              <mesh>
+                <boxGeometry args={[1.18, 0.02, 0.82]} />
+                <meshStandardMaterial color="#94a3b8" metalness={0.75} roughness={0.25} />
+                <Outlines thickness={0.8} color="#22d3ee" screenspace toneMapped={false} />
               </mesh>
             </group>
           )
         }),
       )}
-
-      {[-2.5, 0, 2.5].map((x, i) => (
-        <mesh key={`inv-${i}`} position={[x, 0.45, 3.6]} castShadow>
-          <boxGeometry args={[0.7, 0.9, 0.4]} />
-          <meshStandardMaterial
-            color="#1e293b"
-            emissive="#facc15"
-            emissiveIntensity={0.15}
-            metalness={0.5}
-            roughness={0.4}
-          />
-        </mesh>
-      ))}
     </group>
   )
 }
 
-function EssYard({ position }: { position: [number, number, number] }) {
-  const units: [number, number, number][] = [
-    [0, 0, 0],
-    [2.2, 0, 0],
-    [0, 0, 1.8],
-    [2.2, 0, 1.8],
-    [4.4, 0, 0.9],
-  ]
+function EssCluster({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[2, 0.01, 0.9]} receiveShadow>
-        <planeGeometry args={[7, 4]} />
-        <meshStandardMaterial color="#0a1626" metalness={0.15} roughness={0.92} />
-      </mesh>
-      {units.map(([x, , z], i) => (
-        <group key={`ess-${i}`} position={[x, 0, z]}>
-          <mesh position={[0, 0.85, 0]} castShadow>
-            <boxGeometry args={[1.8, 1.7, 1.1]} />
-            <meshStandardMaterial
-              color="#134e4a"
-              emissive="#2dd4bf"
-              emissiveIntensity={0.22}
-              metalness={0.55}
-              roughness={0.35}
-            />
-          </mesh>
-          <mesh position={[0.92, 0.85, 0]}>
-            <boxGeometry args={[0.05, 1.5, 0.95]} />
-            <meshStandardMaterial color="#0f766e" metalness={0.6} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, 1.55, 0.56]}>
-            <boxGeometry args={[1.4, 0.06, 0.05]} />
-            <meshStandardMaterial
-              color="#5eead4"
-              emissive="#2dd4bf"
-              emissiveIntensity={0.9}
-              toneMapped={false}
-            />
-          </mesh>
-          {[-0.35, 0, 0.35].map((vy, vi) => (
-            <mesh key={vi} position={[-0.92, 0.85 + vy, 0]}>
-              <boxGeometry args={[0.04, 0.2, 0.7]} />
-              <meshStandardMaterial color="#042f2e" metalness={0.4} roughness={0.5} />
+      {Array.from({ length: 6 }, (_, i) => {
+        const x = (i % 3) * 1.9
+        const z = Math.floor(i / 3) * 1.6
+        return (
+          <group key={i} position={[x, 0, z]}>
+            <mesh position={[0, 0.75, 0]} castShadow>
+              <boxGeometry args={[1.55, 1.5, 0.95]} />
+              <meshStandardMaterial color="#0f3d3a" emissive="#14b8a6" emissiveIntensity={0.28} metalness={0.55} roughness={0.35} />
+              <Outlines thickness={1.2} color="#2dd4bf" screenspace toneMapped={false} />
             </mesh>
-          ))}
-        </group>
+            <mesh position={[0, 1.42, 0.48]}>
+              <boxGeometry args={[1.2, 0.05, 0.04]} />
+              <meshStandardMaterial color="#5eead4" emissive="#2dd4bf" emissiveIntensity={1.1} toneMapped={false} />
+            </mesh>
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+function SubstationCluster({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.7, 0]} castShadow>
+        <boxGeometry args={[2.2, 1.4, 1.5]} />
+        <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
+        <Outlines thickness={1.2} color="#fbbf24" screenspace toneMapped={false} />
+      </mesh>
+      {[-0.45, 0, 0.45].map((x, i) => (
+        <mesh key={i} position={[x, 1.85, 0]}>
+          <cylinderGeometry args={[0.05, 0.05, 0.9, 8]} />
+          <meshStandardMaterial color="#fbbf24" emissive="#f59e0b" emissiveIntensity={0.55} toneMapped={false} />
+        </mesh>
       ))}
-      <mesh position={[5.6, 0.7, 0.9]} castShadow>
-        <boxGeometry args={[0.9, 1.4, 0.8]} />
+      <mesh position={[1.8, 1.1, 0]} castShadow>
+        <cylinderGeometry args={[0.45, 0.7, 2.2, 16]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.4} roughness={0.5} />
+      </mesh>
+    </group>
+  )
+}
+
+function GroundPlate() {
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[28, 64]} />
+        <meshStandardMaterial color="#050d1a" metalness={0.12} roughness={0.96} />
+      </mesh>
+      {/* Soft tech disc */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+        <ringGeometry args={[16, 22, 64]} />
+        <meshBasicMaterial color="#0e7490" transparent opacity={0.07} />
+      </mesh>
+      {/* Faint radial spokes */}
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2
+        return (
+          <mesh key={i} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.012, 0]}>
+            <planeGeometry args={[0.04, 20]} />
+            <meshBasicMaterial color="#155e75" transparent opacity={0.12} />
+          </mesh>
+        )
+      })}
+      {/* Road ribbon under warehouses */}
+      <mesh rotation={[-Math.PI / 2, 0.12, 0]} position={[0.4, 0.02, 4.2]} receiveShadow>
+        <planeGeometry args={[22, 2.4]} />
+        <meshStandardMaterial color="#0b1220" metalness={0.1} roughness={0.95} />
+      </mesh>
+    </group>
+  )
+}
+
+function GroundFlowPath({
+  points,
+  color,
+  speed = 0.2,
+  count = 10,
+}: {
+  points: THREE.Vector3[]
+  color: string
+  speed?: number
+  count?: number
+}) {
+  const group = useRef<Group>(null)
+  const curve = useMemo(() => new THREE.CatmullRomCurve3(points), [points])
+  const tube = useMemo(() => new THREE.TubeGeometry(curve, 64, 0.06, 8, false), [curve])
+
+  useFrame(({ clock }) => {
+    const g = group.current
+    if (!g) return
+    const t0 = clock.getElapsedTime() * speed
+    g.children.forEach((child, i) => {
+      const u = (t0 + i / count) % 1
+      const p = curve.getPointAt(u)
+      child.position.copy(p)
+      child.position.y += 0.08
+    })
+  })
+
+  return (
+    <group>
+      <mesh geometry={tube}>
         <meshStandardMaterial
-          color="#1e3a5f"
-          emissive="#38bdf8"
-          emissiveIntensity={0.25}
-          metalness={0.5}
-          roughness={0.4}
+          color={color}
+          emissive={color}
+          emissiveIntensity={0.85}
+          transparent
+          opacity={0.45}
+          toneMapped={false}
         />
       </mesh>
-    </group>
-  )
-}
-
-function ChargingStation({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      {[0, 2.2, 4.4].map((x, i) => (
-        <group key={i} position={[x, 0, 0]}>
-          <mesh position={[0, 0.7, 0]} castShadow>
-            <boxGeometry args={[0.55, 1.4, 0.4]} />
-            <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.4} />
+      {/* Outer glow tube */}
+      <mesh geometry={tube} scale={[1, 1, 1]}>
+        <meshBasicMaterial color={color} transparent opacity={0.12} toneMapped={false} />
+      </mesh>
+      <group ref={group}>
+        {Array.from({ length: count }, (_, i) => (
+          <mesh key={i}>
+            <sphereGeometry args={[0.11, 12, 12]} />
+            <meshStandardMaterial color="#fff" emissive={color} emissiveIntensity={2} toneMapped={false} />
           </mesh>
-          <mesh position={[0, 1.25, 0.22]}>
-            <boxGeometry args={[0.35, 0.25, 0.05]} />
-            <meshStandardMaterial color="#022c22" emissive="#4ade80" emissiveIntensity={0.7} />
-          </mesh>
-          <mesh position={[0, 0.05, 0.9]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.55, 24]} />
-            <meshStandardMaterial color="#111827" metalness={0.2} roughness={0.9} />
-          </mesh>
-        </group>
-      ))}
+        ))}
+      </group>
     </group>
   )
 }
 
-function Substation({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.9, 0]} castShadow>
-        <boxGeometry args={[2.4, 1.8, 1.6]} />
-        <meshStandardMaterial color="#334155" metalness={0.55} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 2.0, 0]}>
-        <boxGeometry args={[2.6, 0.15, 1.8]} />
-        <meshStandardMaterial color="#0f172a" metalness={0.4} roughness={0.5} />
-      </mesh>
-      {[-0.5, 0, 0.5].map((x, i) => (
-        <mesh key={i} position={[x, 2.35, 0]}>
-          <cylinderGeometry args={[0.04, 0.04, 1.2, 8]} />
-          <meshStandardMaterial
-            color="#fbbf24"
-            emissive="#f59e0b"
-            emissiveIntensity={0.35}
-            metalness={0.8}
-            roughness={0.2}
-          />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[1.6, 1.85, 40]} />
-        <meshBasicMaterial color="#f59e0b" transparent opacity={0.2} />
-      </mesh>
-    </group>
-  )
-}
+function SceneFlows({ mode }: { mode: ParkMode }) {
+  const paths = useMemo(() => {
+    const base = [
+      {
+        color: '#facc15',
+        points: [
+          new THREE.Vector3(-11, 0.15, -8),
+          new THREE.Vector3(-7, 0.15, -4),
+          new THREE.Vector3(-5, 0.15, -1),
+          new THREE.Vector3(-2, 0.2, 0.2),
+        ],
+      },
+      {
+        color: '#22d3ee',
+        points: [
+          new THREE.Vector3(-5.2, 0.15, 2.5),
+          new THREE.Vector3(-1, 0.15, 3.5),
+          new THREE.Vector3(3, 0.15, 4.2),
+          new THREE.Vector3(8, 0.2, 5.5),
+        ],
+      },
+      {
+        color: '#60a5fa',
+        points: [
+          new THREE.Vector3(5.6, 0.15, 4),
+          new THREE.Vector3(3, 0.15, 1.5),
+          new THREE.Vector3(0.2, 0.2, 0.4),
+          new THREE.Vector3(-3, 0.15, -1),
+        ],
+      },
+      {
+        color: mode === 'carbon' ? '#ff4d4f' : '#fb923c',
+        points: [
+          new THREE.Vector3(-5.2, 0.18, -1.2),
+          new THREE.Vector3(-2, 0.18, 1),
+          new THREE.Vector3(0.2, 0.18, 2.5),
+          new THREE.Vector3(5.6, 0.2, 3.5),
+        ],
+      },
+    ]
+    return base
+  }, [mode])
 
-function LightPole({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 1.6, 0]}>
-        <cylinderGeometry args={[0.05, 0.07, 3.2, 8]} />
-        <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
-      </mesh>
-      <mesh position={[0.35, 3.15, 0]} rotation={[0, 0, -0.4]}>
-        <boxGeometry args={[0.7, 0.06, 0.2]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.35} />
-      </mesh>
-      <pointLight position={[0.55, 3.05, 0]} intensity={0.55} distance={8} color="#7dd3fc" />
-      <mesh position={[0.55, 3.05, 0]}>
-        <sphereGeometry args={[0.1, 10, 10]} />
-        <meshStandardMaterial color="#e0f2fe" emissive="#38bdf8" emissiveIntensity={1.2} toneMapped={false} />
-      </mesh>
-    </group>
-  )
-}
-
-function Tree({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      <mesh position={[0, 0.4, 0]}>
-        <cylinderGeometry args={[0.08, 0.12, 0.8, 6]} />
-        <meshStandardMaterial color="#44403c" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 1.15, 0]}>
-        <coneGeometry args={[0.55, 1.2, 7]} />
-        <meshStandardMaterial color="#14532d" emissive="#166534" emissiveIntensity={0.15} roughness={0.8} />
-      </mesh>
-      <mesh position={[0, 1.7, 0]}>
-        <coneGeometry args={[0.38, 0.8, 7]} />
-        <meshStandardMaterial color="#166534" roughness={0.75} />
-      </mesh>
-    </group>
-  )
-}
-
-function RoadNetwork() {
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 3.2]} receiveShadow>
-        <planeGeometry args={[42, 3.2]} />
-        <meshStandardMaterial color="#0f172a" metalness={0.1} roughness={0.95} />
-      </mesh>
-      {Array.from({ length: 14 }, (_, i) => (
-        <mesh key={`dash-${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[-18 + i * 2.8, 0.035, 3.2]}>
-          <planeGeometry args={[1.2, 0.12]} />
-          <meshStandardMaterial color="#f8fafc" emissive="#e2e8f0" emissiveIntensity={0.15} />
-        </mesh>
-      ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-7.5, 0.025, -2]} receiveShadow>
-        <planeGeometry args={[2.6, 16]} />
-        <meshStandardMaterial color="#0f172a" metalness={0.1} roughness={0.95} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 5.2]} receiveShadow>
-        <planeGeometry args={[42, 0.8]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.9} />
-      </mesh>
-    </group>
-  )
-}
-
-function Ground() {
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
-        <planeGeometry args={[60, 48]} />
-        <meshStandardMaterial color="#040b16" metalness={0.15} roughness={0.95} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, -0.5]} receiveShadow>
-        <planeGeometry args={[22, 14]} />
-        <meshStandardMaterial color="#071525" metalness={0.25} roughness={0.85} />
-      </mesh>
-      {Array.from({ length: 11 }, (_, i) => (
-        <mesh key={`gx-${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[-10 + i * 2, 0.015, -0.5]}>
-          <planeGeometry args={[0.03, 14]} />
-          <meshBasicMaterial color="#0e7490" transparent opacity={0.25} />
-        </mesh>
-      ))}
-      {Array.from({ length: 8 }, (_, i) => (
-        <mesh key={`gz-${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, -6.5 + i * 2]}>
-          <planeGeometry args={[22, 0.03]} />
-          <meshBasicMaterial color="#0e7490" transparent opacity={0.25} />
-        </mesh>
-      ))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.008, 0]}>
-        <ringGeometry args={[22, 26, 64]} />
-        <meshBasicMaterial color="#0891b2" transparent opacity={0.08} />
-      </mesh>
-    </group>
-  )
-}
-
-function Fence() {
-  const posts: [number, number][] = []
-  for (let x = -22; x <= 22; x += 2.5) {
-    posts.push([x, -16], [x, 14])
-  }
-  for (let z = -16; z <= 14; z += 2.5) {
-    posts.push([-22, z], [22, z])
-  }
-  return (
-    <group>
-      {posts.map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.55, z]}>
-          <boxGeometry args={[0.08, 1.1, 0.08]} />
-          <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
-        </mesh>
+      {paths.map((p, i) => (
+        <GroundFlowPath key={i} points={p.points} color={p.color} speed={0.14 + i * 0.02} count={8} />
       ))}
     </group>
   )
 }
 
 export function ParkModel({ mode, buildings }: Props) {
+  const slots = buildings.slice(0, 3).map((b, i) => ({
+    building: b,
+    pos: WAREHOUSE_SLOTS[i] ?? WAREHOUSE_SLOTS[0],
+  }))
+
+  const showBigPv = mode === 'energy' || mode === 'load'
+  const carbonTint = mode === 'carbon'
+
   return (
     <group>
-      <Ground />
-      <RoadNetwork />
-      <Fence />
+      <GroundPlate />
 
-      {buildings.map((b, i) => {
-        const preset = FACTORY_PRESETS[i % FACTORY_PRESETS.length]
-        return (
-          <FactoryBuilding
-            key={b.id}
-            position={[b.position[0], 0, b.position[2]]}
-            size={preset.size}
-            roofType={preset.roofType}
-            windows={preset.windows}
-            mode={mode}
-            status={b.status}
-          />
-        )
-      })}
+      {/* Three parallel twin warehouses — core of overview / carbon reference */}
+      {slots.map(({ building, pos }, i) => (
+        <TwinWarehouse
+          key={building.id}
+          position={pos}
+          status={
+            carbonTint
+              ? i === 0
+                ? 'danger'
+                : i === 1
+                  ? 'warn'
+                  : 'normal'
+              : building.status
+          }
+          mode={mode}
+          scale={mode === 'energy' ? 0.82 : 1}
+        />
+      ))}
 
-      <PvFarm position={[-12.5, 0, -7]} />
-      <EssYard position={[9.5, 0, 6.5]} />
-      <ChargingStation position={[10, 0, -5]} />
-      <Substation position={[0, 0, -8.5]} />
+      {/* Extra buildings if mock has 4+ */}
+      {buildings.slice(3, 4).map((b) => (
+        <TwinWarehouse key={b.id} position={[-2.5, 0, -6.5]} status={b.status} mode={mode} scale={0.7} />
+      ))}
 
-      <LightPole position={[-12, 0, 3.2]} />
-      <LightPole position={[-2, 0, 3.2]} />
-      <LightPole position={[8, 0, 3.2]} />
-      <LightPole position={[16, 0, 3.2]} />
-      <LightPole position={[-7.5, 0, -6]} />
+      {showBigPv ? <PvField position={[-11.5, 0, -7.5]} /> : <PvField position={[-12.5, 0, -9]} />}
+      <EssCluster position={[9.2, 0, 5.2]} />
+      <SubstationCluster position={[9.5, 0, -6]} />
 
-      <Tree position={[-18, 0, 6]} />
-      <Tree position={[-16.5, 0, 8]} />
-      <Tree position={[18, 0, 8]} />
-      <Tree position={[17, 0, -8]} />
-      <Tree position={[-18, 0, -10]} />
-
-      <mesh position={[7.5, 1.4, -2.5]} castShadow>
-        <cylinderGeometry args={[0.55, 0.85, 2.8, 16]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.4} roughness={0.55} />
-      </mesh>
-      <mesh position={[7.5, 2.95, -2.5]}>
-        <cylinderGeometry args={[0.4, 0.55, 0.35, 16]} />
-        <meshStandardMaterial color="#334155" metalness={0.5} roughness={0.4} />
-      </mesh>
+      {/* Small trees as geometric cones — like reference landscaping dots */}
+      {[
+        [-14, 8],
+        [-13, 9.5],
+        [14, 7],
+        [15, -9],
+        [-15, -11],
+      ].map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          <mesh position={[0, 0.55, 0]}>
+            <coneGeometry args={[0.4, 1.1, 6]} />
+            <meshStandardMaterial color="#14532d" emissive="#166534" emissiveIntensity={0.2} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
+}
+
+export function ParkFlowOverlay({ mode, show }: { mode: ParkMode; show: boolean }) {
+  if (!show) return null
+  return <SceneFlows mode={mode} />
 }

@@ -1,60 +1,73 @@
 import { Canvas } from '@react-three/fiber'
-import { OrbitControls, PerspectiveCamera, Stars, ContactShadows } from '@react-three/drei'
+import { OrbitControls, PerspectiveCamera, ContactShadows } from '@react-three/drei'
+import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing'
 import type { ParkSceneProps } from './types'
-import { ParkModel } from './ParkModel'
+import { ParkModel, ParkFlowOverlay, WAREHOUSE_SLOTS } from './ParkModel'
 import { Hotspots } from './Hotspots'
-import { EnergyFlows } from './EnergyFlows'
 import './ParkCanvas.css'
 
 export function ParkCanvas({ mode, buildings, showFlows = false }: ParkSceneProps) {
+  // Snap hotspot anchors to twin warehouse slots for label alignment
+  const placed = buildings.map((b, i) => ({
+    ...b,
+    position: [
+      WAREHOUSE_SLOTS[i % WAREHOUSE_SLOTS.length][0],
+      3.2,
+      WAREHOUSE_SLOTS[i % WAREHOUSE_SLOTS.length][2],
+    ] as [number, number, number],
+  }))
+
   return (
     <div className="park-canvas">
-      <Canvas shadows dpr={[1, 1.75]}>
-        <color attach="background" args={['#020b1c']} />
-        <fog attach="fog" args={['#020b1c', 32, 78]} />
+      <Canvas shadows dpr={[1, 1.6]} gl={{ antialias: true, toneMappingExposure: 1.15 }}>
+        <color attach="background" args={['#030b1a']} />
+        <fog attach="fog" args={['#030b1a', 26, 55]} />
 
-        <PerspectiveCamera makeDefault position={[18, 13, 20]} fov={40} near={0.1} far={220} />
+        <PerspectiveCamera makeDefault position={[16, 14, 16]} fov={38} near={0.1} far={200} />
 
-        <ambientLight intensity={0.28} />
-        <hemisphereLight args={['#1e3a5f', '#020617', 0.45]} />
+        <ambientLight intensity={0.22} />
+        <hemisphereLight args={['#1e3a5f', '#020617', 0.4]} />
         <directionalLight
           castShadow
-          position={[14, 20, 10]}
-          intensity={1.35}
+          position={[10, 18, 8]}
+          intensity={1.2}
           shadow-mapSize-width={2048}
           shadow-mapSize-height={2048}
-          shadow-camera-far={60}
-          shadow-camera-left={-25}
-          shadow-camera-right={25}
-          shadow-camera-top={25}
-          shadow-camera-bottom={-25}
         />
-        <directionalLight position={[-10, 8, -12]} intensity={0.35} color="#67e8f9" />
-        <pointLight position={[0, 6, 0]} intensity={0.4} distance={30} color="#38bdf8" />
-
-        <Stars radius={80} depth={40} count={1200} factor={3} saturation={0} fade speed={0.4} />
+        <directionalLight position={[-8, 6, -6]} intensity={0.45} color="#22d3ee" />
+        <pointLight position={[0, 8, 2]} intensity={0.55} distance={28} color="#38bdf8" />
 
         <ParkModel mode={mode} buildings={buildings} />
-        <Hotspots buildings={buildings} />
-        {showFlows ? <EnergyFlows /> : null}
+        <ParkFlowOverlay mode={mode} show={!!showFlows} />
+        <Hotspots buildings={placed} />
 
         <ContactShadows
-          position={[0, 0.01, 0]}
-          opacity={0.45}
-          scale={50}
-          blur={2.2}
-          far={18}
+          position={[0, 0.02, 0]}
+          opacity={0.55}
+          scale={40}
+          blur={2.4}
+          far={16}
           color="#000814"
         />
+
+        <EffectComposer enableNormalPass={false}>
+          <Bloom
+            intensity={1.15}
+            luminanceThreshold={0.22}
+            luminanceSmoothing={0.4}
+            mipmapBlur
+          />
+          <Vignette offset={0.25} darkness={0.55} />
+        </EffectComposer>
 
         <OrbitControls
           makeDefault
           enablePan={false}
           minDistance={12}
-          maxDistance={42}
-          minPolarAngle={0.3}
-          maxPolarAngle={Math.PI / 2.2}
-          target={[0, 1, 0]}
+          maxDistance={34}
+          minPolarAngle={0.55}
+          maxPolarAngle={Math.PI / 2.35}
+          target={[0, 0.8, 0]}
           enableDamping
           dampingFactor={0.08}
         />

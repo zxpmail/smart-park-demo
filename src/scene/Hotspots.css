@@ -1,49 +1,54 @@
 .park-hotspot {
-  min-width: 140px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: rgba(6, 16, 32, 0.72);
-  border: 1px solid rgba(94, 234, 212, 0.28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px);
+  min-width: 132px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: rgba(4, 18, 40, 0.78);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  box-shadow:
+    0 0 12px rgba(0, 229, 255, 0.18),
+    0 8px 20px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
   color: #e2e8f0;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Noto Sans SC', 'Segoe UI', sans-serif;
   font-size: 11px;
-  line-height: 1.35;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
 .park-hotspot--warn {
-  border-color: rgba(251, 191, 36, 0.45);
+  border-color: rgba(255, 176, 32, 0.55);
+  box-shadow:
+    0 0 12px rgba(255, 176, 32, 0.22),
+    0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .park-hotspot--danger {
-  border-color: rgba(248, 113, 113, 0.5);
+  border-color: rgba(255, 77, 79, 0.65);
   box-shadow:
-    0 8px 24px rgba(0, 0, 0, 0.45),
-    0 0 16px rgba(239, 68, 68, 0.35);
-  animation: hotspot-pulse 1.6s ease-in-out infinite;
+    0 0 16px rgba(255, 77, 79, 0.35),
+    0 8px 20px rgba(0, 0, 0, 0.45);
+  animation: hotspot-pulse 1.5s ease-in-out infinite;
 }
 
 @keyframes hotspot-pulse {
   0%,
   100% {
     box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.45),
-      0 0 10px rgba(239, 68, 68, 0.25);
+      0 0 10px rgba(255, 77, 79, 0.25),
+      0 8px 20px rgba(0, 0, 0, 0.45);
   }
   50% {
     box-shadow:
-      0 8px 24px rgba(0, 0, 0, 0.45),
-      0 0 22px rgba(239, 68, 68, 0.55);
+      0 0 22px rgba(255, 77, 79, 0.55),
+      0 8px 20px rgba(0, 0, 0, 0.45);
   }
 }
 
 .park-hotspot__name {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   color: #f8fafc;
 }
 
@@ -57,22 +62,23 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 2px 0;
+  padding: 1px 0;
 }
 
 .park-hotspot__label {
-  color: #94a3b8;
+  color: #8aa0b8;
 }
 
 .park-hotspot__value {
-  color: #67e8f9;
+  color: #3dff9a;
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .park-hotspot--warn .park-hotspot__value {
-  color: #fbbf24;
+  color: #ffb020;
 }
 
 .park-hotspot--danger .park-hotspot__value {
-  color: #f87171;
+  color: #ff6b6b;
 }
